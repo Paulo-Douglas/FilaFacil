@@ -2,8 +2,6 @@
 
 **Disciplina:** Programação para Dispositivos Móveis
 **Projeto:** FilaFácil, aplicativo de filas virtuais
-**Equipe:** [confirmar]
-**Período:** [confirmar]
 
 ---
 
