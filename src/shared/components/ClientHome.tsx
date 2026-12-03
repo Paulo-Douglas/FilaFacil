@@ -6,24 +6,24 @@ import { Button } from '@shared/components/Button';
 import { DashboardError } from '@shared/components/DashboardError';
 import { DashboardLoading } from '@shared/components/DashboardLoading';
 import { EmptyState } from '@shared/components/EmptyState';
+import { FormError } from '@shared/components/FormError';
 import { QueueListItem } from '@shared/components/QueueListItem';
 import { ScreenHeader } from '@shared/components/ScreenHeader';
 import { SectionLabel } from '@shared/components/SectionLabel';
 import { colors, spacing, touchTarget } from '@shared/design-system/tokens';
 import { useClientDashboard } from '@shared/hooks/useClientDashboard';
 
-const PLACEHOLDER_TITLES = {
-  track: 'Ver acompanhamento',
-  enter: 'Entrar em uma fila',
-} as const;
+const ENTER_LABEL = 'Entrar em uma fila';
 
 export function ClientHome() {
   const router = useRouter();
   const dashboard = useClientDashboard();
-  const showOthers = dashboard.active !== null || dashboard.others.length > 0;
+  const { active } = dashboard;
+  const showOthers = active !== null || dashboard.others.length > 0;
 
-  const openPlaceholder = (title: string) => {
-    router.push({ pathname: '/placeholders/em-breve', params: { title } });
+  const openJoin = () => router.push('/fila/entrar');
+  const openTracking = (id: string) => {
+    router.push({ pathname: '/fila/[id]', params: { id } });
   };
 
   return (
@@ -45,23 +45,30 @@ export function ClientHome() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {dashboard.active ? (
+          {dashboard.error ? (
+            <View style={styles.refreshError}>
+              <FormError message={dashboard.error} />
+            </View>
+          ) : null}
+
+          {active ? (
             <ActiveQueueCard
-              establishmentName={dashboard.active.establishmentName}
-              serviceType={dashboard.active.serviceType}
-              ticket={dashboard.active.ticket}
-              positionLabel={dashboard.active.positionLabel}
-              minutesLabel={dashboard.active.minutesLabel}
-              peopleAheadLabel={dashboard.active.peopleAheadLabel}
-              onTrack={() => openPlaceholder(PLACEHOLDER_TITLES.track)}
+              establishmentName={active.establishmentName}
+              serviceType={active.serviceType}
+              isMyTurn={active.isMyTurn}
+              ticket={active.ticket}
+              positionLabel={active.positionLabel}
+              minutesLabel={active.minutesLabel}
+              peopleAheadLabel={active.peopleAheadLabel}
+              onTrack={() => openTracking(active.id)}
             />
           ) : (
             <EmptyState
               icon={<Clock size={32} color={colors.primary} />}
               title="Nenhuma fila ativa"
               subtitle="Você ainda não entrou em uma fila. Escolha uma para começar."
-              actionLabel={PLACEHOLDER_TITLES.enter}
-              onAction={() => openPlaceholder(PLACEHOLDER_TITLES.enter)}
+              actionLabel={ENTER_LABEL}
+              onAction={openJoin}
             />
           )}
 
@@ -78,6 +85,7 @@ export function ClientHome() {
                       ticket={queue.ticket}
                       status={queue.status}
                       timeLabel={queue.timeLabel}
+                      onPress={queue.isOngoing ? () => openTracking(queue.id) : undefined}
                     />
                   ))}
                 </View>
@@ -95,9 +103,9 @@ export function ClientHome() {
 
       <View style={styles.floating}>
         <Button
-          label={PLACEHOLDER_TITLES.enter}
+          label={ENTER_LABEL}
           icon={<Plus size={20} color={colors.white} />}
-          onPress={() => openPlaceholder(PLACEHOLDER_TITLES.enter)}
+          onPress={openJoin}
         />
       </View>
     </View>
@@ -114,6 +122,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl,
     paddingBottom: spacing.huge + touchTarget.button + spacing.xl,
+  },
+  refreshError: {
+    marginBottom: spacing.md,
   },
   others: {
     marginTop: spacing.xl,

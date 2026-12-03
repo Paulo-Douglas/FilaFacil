@@ -87,13 +87,13 @@ const state: MockState = {
       name: 'Consulta médica',
       serviceType: 'Consulta médica',
       status: 'aberta',
-      waitingCount: 3,
+      waitingCount: 4,
       averageMinutes: 18,
-      servedCount: 0,
-      ticket: 'A12',
-      position: 4,
-      estimatedMinutes: 18,
-      peopleAhead: 3,
+      servedCount: 8,
+      ticket: null,
+      position: null,
+      estimatedMinutes: null,
+      peopleAhead: null,
       closedAt: null,
       updatedAt: minutesAgo(2),
     },
@@ -148,25 +148,25 @@ const state: MockState = {
   ],
   clientQueues: [
     {
-      id: 'cq-consulta-medica',
+      id: 'q-consulta-medica',
       clientId: 'usr-paulo',
       establishmentId: 'est-vida',
       establishmentName: 'Clínica Vida',
       name: 'Consulta médica',
       serviceType: 'Consulta médica',
       status: 'aberta',
-      waitingCount: 3,
+      waitingCount: 4,
       averageMinutes: 18,
-      servedCount: 0,
+      servedCount: 8,
       ticket: 'A12',
       position: 4,
-      estimatedMinutes: 18,
+      estimatedMinutes: 54,
       peopleAhead: 3,
       closedAt: null,
       updatedAt: minutesAgo(2),
     },
     {
-      id: 'cq-exames',
+      id: 'q-exames',
       clientId: 'usr-paulo',
       establishmentId: 'est-vida',
       establishmentName: 'Clínica Vida',
@@ -310,20 +310,108 @@ export async function mockUpdateEstablishment(
   return copy(establishment);
 }
 
+function ongoingTicket(clientId: string | null, queueId: string): ClientQueue | undefined {
+  return state.clientQueues.find(
+    (item) => item.clientId === clientId && item.id === queueId && item.position !== null,
+  );
+}
+
+function ticketNumber(ticket: string | null): number {
+  return Number(ticket?.replace(/\D/g, '') ?? 0);
+}
+
 export async function mockListQueues(): Promise<Queue[]> {
   await delay();
+  const queues = [...state.queues].sort((first, second) =>
+    second.updatedAt.localeCompare(first.updatedAt),
+  );
   return copy(
-    [...state.queues].sort((first, second) => second.updatedAt.localeCompare(first.updatedAt)),
+    queues.map((queue) => {
+      const mine = ongoingTicket(state.currentUserId, queue.id);
+      return mine
+        ? {
+            ...queue,
+            ticket: mine.ticket,
+            position: mine.position,
+            estimatedMinutes: mine.estimatedMinutes,
+            peopleAhead: mine.peopleAhead,
+          }
+        : queue;
+    }),
   );
 }
 
 export async function mockListClientQueues(userId: string): Promise<ClientQueues> {
   await delay();
   const queues = copy(state.clientQueues.filter((item) => item.clientId === userId));
-  return {
-    active: queues.find((item) => item.status === 'aberta' && item.ticket !== null) ?? null,
-    others: queues.filter((item) => item.status !== 'aberta' || item.ticket === null),
+  const active =
+    queues
+      .filter((item) => item.position !== null)
+      .sort((first, second) => (first.position ?? 0) - (second.position ?? 0))[0] ?? null;
+  return { active, others: queues.filter((item) => item !== active) };
+}
+
+export async function mockJoinQueue(queueId: string): Promise<Queue> {
+  await delay();
+  const user = currentUser();
+  const queue = state.queues.find((item) => item.id === queueId);
+  if (!queue) {
+    throw new ApiError('Não encontramos a fila.', 404);
+  }
+  if (queue.status !== 'aberta') {
+    throw new ApiError('Esta fila já foi encerrada.', 409);
+  }
+  if (ongoingTicket(user.id, queueId)) {
+    throw new ApiError('Você já está nesta fila.', 409);
+  }
+
+  const lastNumber = Math.max(
+    queue.servedCount + queue.waitingCount,
+    ...state.clientQueues
+      .filter((item) => item.id === queueId)
+      .map((item) => ticketNumber(item.ticket)),
+  );
+  const peopleAhead = queue.waitingCount;
+  queue.waitingCount += 1;
+  queue.updatedAt = minutesAgo(0);
+  const entry: ClientQueue = {
+    ...queue,
+    clientId: user.id,
+    establishmentName:
+      state.establishments.find((item) => item.id === queue.establishmentId)?.name ?? '',
+    ticket: `A${String(lastNumber + 1).padStart(2, '0')}`,
+    position: peopleAhead + 1,
+    peopleAhead,
+    estimatedMinutes: peopleAhead * queue.averageMinutes,
   };
+  // Como na API, o cliente vê apenas a senha mais recente de cada fila.
+  state.clientQueues = [
+    entry,
+    ...state.clientQueues.filter((item) => item.clientId !== user.id || item.id !== queueId),
+  ];
+  return copy(entry);
+}
+
+export async function mockLeaveQueue(queueId: string): Promise<void> {
+  await delay();
+  const entry = ongoingTicket(currentUser().id, queueId);
+  if (!entry) {
+    throw new ApiError('Você não está nesta fila.', 404);
+  }
+
+  const now = minutesAgo(0);
+  const queue = state.queues.find((item) => item.id === queueId);
+  if (queue) {
+    queue.updatedAt = now;
+    if (entry.position !== 0) {
+      queue.waitingCount = Math.max(0, queue.waitingCount - 1);
+    }
+  }
+  entry.status = 'cancelada';
+  entry.position = null;
+  entry.peopleAhead = null;
+  entry.estimatedMinutes = null;
+  entry.updatedAt = now;
 }
 
 export async function mockListQueuesForOwner(ownerId: string): Promise<Queue[]> {

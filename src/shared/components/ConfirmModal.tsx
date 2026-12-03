@@ -10,6 +10,8 @@ interface ConfirmModalProps {
   confirmLabel: string;
   cancelLabel?: string;
   dangerous?: boolean;
+  /** Ação em andamento: bloqueia os botões e o fechamento. */
+  loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -21,24 +23,31 @@ export function ConfirmModal({
   confirmLabel,
   cancelLabel = 'Cancelar',
   dangerous = false,
+  loading = false,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
   const confirmVariant: ButtonVariant = dangerous ? 'danger' : 'primary';
 
+  const handleCancel = () => {
+    if (!loading) {
+      onCancel();
+    }
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.overlay} onPress={onCancel} accessibilityRole="button" accessibilityLabel="Fechar">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleCancel}>
+      <Pressable style={styles.overlay} onPress={handleCancel} accessibilityRole="button" accessibilityLabel="Fechar">
         <Pressable style={styles.cardWrap} onPress={() => {}}>
           <BubbleCard contentStyle={styles.cardContent}>
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.description}>{description}</Text>
             <View style={styles.actions}>
               <View style={styles.actionButton}>
-                <Button label={cancelLabel} onPress={onCancel} variant="secondary" />
+                <Button label={cancelLabel} onPress={handleCancel} variant="secondary" disabled={loading} />
               </View>
               <View style={styles.actionButton}>
-                <Button label={confirmLabel} onPress={onConfirm} variant={confirmVariant} />
+                <Button label={confirmLabel} onPress={onConfirm} variant={confirmVariant} loading={loading} />
               </View>
             </View>
           </BubbleCard>
