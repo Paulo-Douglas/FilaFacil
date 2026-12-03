@@ -8,6 +8,7 @@ import { DashboardLoading } from './DashboardLoading';
 import { EmptyState } from './EmptyState';
 import { FormError } from './FormError';
 import { QueueListItem } from './QueueListItem';
+import { SavedDataNotice } from './SavedDataNotice';
 import { ScreenHeader } from './ScreenHeader';
 import { SectionLabel } from './SectionLabel';
 
@@ -42,6 +43,11 @@ export function ClientQueueList() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <>
+              {queues.savedAtLabel ? (
+                <View style={styles.notice}>
+                  <SavedDataNotice savedAtLabel={queues.savedAtLabel} />
+                </View>
+              ) : null}
               {queues.error ? <FormError message={queues.error} /> : null}
               {!queues.hasOngoing ? (
                 <EmptyState
@@ -87,6 +93,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl,
     paddingBottom: spacing.xxxl,
+  },
+  notice: {
+    marginBottom: spacing.md,
   },
   sectionHeader: {
     marginTop: spacing.sm,

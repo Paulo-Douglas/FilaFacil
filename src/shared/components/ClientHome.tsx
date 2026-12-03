@@ -8,6 +8,7 @@ import { DashboardLoading } from '@shared/components/DashboardLoading';
 import { EmptyState } from '@shared/components/EmptyState';
 import { FormError } from '@shared/components/FormError';
 import { QueueListItem } from '@shared/components/QueueListItem';
+import { SavedDataNotice } from '@shared/components/SavedDataNotice';
 import { ScreenHeader } from '@shared/components/ScreenHeader';
 import { SectionLabel } from '@shared/components/SectionLabel';
 import { colors, spacing, touchTarget } from '@shared/design-system/tokens';
@@ -45,6 +46,11 @@ export function ClientHome() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {dashboard.savedAtLabel ? (
+            <View style={styles.notice}>
+              <SavedDataNotice savedAtLabel={dashboard.savedAtLabel} />
+            </View>
+          ) : null}
           {dashboard.error ? (
             <View style={styles.refreshError}>
               <FormError message={dashboard.error} />
@@ -122,6 +128,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl,
     paddingBottom: spacing.huge + touchTarget.button + spacing.xl,
+  },
+  notice: {
+    marginBottom: spacing.md,
   },
   refreshError: {
     marginBottom: spacing.md,

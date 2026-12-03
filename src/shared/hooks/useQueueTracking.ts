@@ -27,7 +27,9 @@ export interface QueueTrackingState {
 
 /** Acompanha a senha do cliente em uma fila, atualizando a cada 10 s. */
 export function useQueueTracking(queueId: string): QueueTrackingState {
-  const { status: loadStatus, data, error, reload } = useClientQueues(POLL_INTERVAL_MS);
+  const { status: loadStatus, data, error, reload } = useClientQueues({
+    pollMs: POLL_INTERVAL_MS,
+  });
   const [hasLeft, setHasLeft] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);

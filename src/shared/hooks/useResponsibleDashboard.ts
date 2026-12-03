@@ -1,14 +1,12 @@
-import { useCallback, useMemo } from 'react';
-import { ApiError } from '@shared/api/client';
-import { getByOwner } from '@shared/api/establishment.service';
-import { listForOwner } from '@shared/api/queue.service';
+import { useMemo } from 'react';
 import {
   toResponsibleItem,
   toSummary,
   type QueueSummaryView,
   type ResponsibleQueueItemView,
 } from './responsibleQueueView';
-import { useFocusedData, type LoadStatus } from './useFocusedData';
+import type { LoadStatus } from './useFocusedData';
+import { useOwnerQueues } from './useOwnerQueues';
 import { useSession } from './useSession';
 
 export interface ResponsibleDashboard {
@@ -18,27 +16,15 @@ export interface ResponsibleDashboard {
   summary: QueueSummaryView | null;
   recentQueues: ResponsibleQueueItemView[];
   error: string | null;
+  savedAtLabel: string | null;
   reload: () => void;
 }
 
 /** Carrega o estabelecimento e as filas do responsável a partir dos services. */
 export function useResponsibleDashboard(): ResponsibleDashboard {
   const { user, establishment } = useSession();
-  const ownerId = user?.id ?? null;
 
-  const load = useCallback(async () => {
-    if (!ownerId) {
-      throw new ApiError('Não foi possível identificar seu perfil. Entre novamente.');
-    }
-    const [foundEstablishment, queues] = await Promise.all([
-      getByOwner(ownerId),
-      listForOwner(ownerId),
-    ]);
-    return { establishmentName: foundEstablishment?.name ?? '', queues };
-  }, [ownerId]);
-
-  const { status, data, error, reload } = useFocusedData(
-    load,
+  const { status, data, error, savedAtLabel, reload } = useOwnerQueues(
     'Não foi possível carregar o painel. Verifique sua conexão e tente de novo.',
   );
 
@@ -60,6 +46,7 @@ export function useResponsibleDashboard(): ResponsibleDashboard {
     summary: view.summary,
     recentQueues: view.recentQueues,
     error,
+    savedAtLabel,
     reload,
   };
 }

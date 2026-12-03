@@ -9,6 +9,7 @@ import { DashboardLoading } from './DashboardLoading';
 import { EmptyState } from './EmptyState';
 import { FormError } from './FormError';
 import { QueueListItem } from './QueueListItem';
+import { SavedDataNotice } from './SavedDataNotice';
 import { ScreenHeader } from './ScreenHeader';
 import { SectionLabel } from './SectionLabel';
 
@@ -44,6 +45,9 @@ export function ResponsibleQueueList() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.header}>
+              {queues.savedAtLabel ? (
+                <SavedDataNotice savedAtLabel={queues.savedAtLabel} />
+              ) : null}
               {queues.error ? <FormError message={queues.error} /> : null}
               {queues.sections.length > 0 ? (
                 <Button

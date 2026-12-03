@@ -63,7 +63,7 @@ export function useManageQueue(queueId: string): ManageQueueState {
   const { status, data, error, reload } = useFocusedData(
     load,
     'Não foi possível carregar a fila. Verifique sua conexão e tente de novo.',
-    POLL_INTERVAL_MS,
+    { pollMs: POLL_INTERVAL_MS },
   );
   const [pendingAction, setPendingAction] = useState<ManageAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);

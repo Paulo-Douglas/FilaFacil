@@ -13,12 +13,13 @@ export interface ClientQueueListState {
   sections: ClientQueueSection[];
   hasOngoing: boolean;
   error: string | null;
+  savedAtLabel: string | null;
   reload: () => void;
 }
 
 /** Filas do cliente separadas entre em andamento e finalizadas. */
 export function useClientQueueList(): ClientQueueListState {
-  const { status, data, error, reload } = useClientQueues();
+  const { status, data, error, savedAtLabel, reload } = useClientQueues({ useCache: true });
 
   const sections = useMemo(() => {
     const items = [...(data?.active ? [data.active] : []), ...(data?.others ?? [])].map(toItemView);
@@ -33,6 +34,7 @@ export function useClientQueueList(): ClientQueueListState {
     sections,
     hasOngoing: sections.some((section) => section.data[0]?.isOngoing),
     error,
+    savedAtLabel,
     reload,
   };
 }

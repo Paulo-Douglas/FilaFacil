@@ -17,13 +17,14 @@ export interface ClientDashboard {
   active: ActiveQueueView | null;
   others: ClientQueueItemView[];
   error: string | null;
+  savedAtLabel: string | null;
   reload: () => void;
 }
 
 /** Fila ativa e demais filas do cliente, prontas para o painel. */
 export function useClientDashboard(): ClientDashboard {
   const { user } = useSession();
-  const { status, data, error, reload } = useClientQueues();
+  const { status, data, error, savedAtLabel, reload } = useClientQueues({ useCache: true });
 
   const view = useMemo(
     () => ({
@@ -39,6 +40,7 @@ export function useClientDashboard(): ClientDashboard {
     active: view.active,
     others: view.others,
     error,
+    savedAtLabel,
     reload,
   };
 }
