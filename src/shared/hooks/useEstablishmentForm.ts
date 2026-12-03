@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { login, register } from '@shared/api/auth.service';
-import { ApiError } from '@shared/api/client';
+import { ApiError, setAuthToken } from '@shared/api/client';
 import { create as createEstablishment } from '@shared/api/establishment.service';
 import type { RegisterInput, Session } from '@shared/api/types';
 import { clearSignUpDraft, readSignUpDraft } from '@shared/session/signUpDraft';
@@ -100,6 +100,8 @@ export function useEstablishmentForm(): EstablishmentForm {
     setSubmitError(null);
     try {
       const session = await registerOrReuse(draft);
+      // Sem o token, o backend responde 401 ao criar o estabelecimento.
+      setAuthToken(session.token);
       // Cada responsável tem no máximo um estabelecimento: o service substitui qualquer registro anterior.
       const establishment = await createEstablishment({
         ownerId: session.user.id,
