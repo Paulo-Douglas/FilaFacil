@@ -23,8 +23,8 @@ export interface ClientQueueItemView {
   isOngoing: boolean;
 }
 
-function formatTimeLabel(queue: ClientQueue): string {
-  const reference = new Date(queue.closedAt ?? queue.updatedAt);
+export function formatDateLabel(isoDate: string): string {
+  const reference = new Date(isoDate);
   const now = new Date();
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
@@ -79,7 +79,7 @@ function itemStatus(queue: ClientQueue): QueueListItemStatus {
 
 function itemTimeLabel(queue: ClientQueue): string {
   if (queue.position === null) {
-    return formatTimeLabel(queue);
+    return formatDateLabel(queue.closedAt ?? queue.updatedAt);
   }
   return queue.position === 0 ? 'Sua vez!' : `${queue.position}º na fila`;
 }

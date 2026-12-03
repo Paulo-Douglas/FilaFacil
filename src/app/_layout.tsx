@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '@shared/design-system/tokens';
 import { useSession } from '@shared/hooks/useSession';
+import { QueueNotificationsProvider } from '@shared/notifications/QueueNotificationsProvider';
 import { SessionProvider } from '@shared/session/SessionProvider';
 
 function RouteGuard() {
@@ -70,7 +71,9 @@ function AppContent() {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <AppContent />
+      <QueueNotificationsProvider>
+        <AppContent />
+      </QueueNotificationsProvider>
     </SessionProvider>
   );
 }
