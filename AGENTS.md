@@ -1,6 +1,6 @@
 ---
 name: design
-description: Aplicar o design visual do FilaFácil (neo-brutalismo acessível para serviços) em telas e componentes React Native: tokens, cards com sombra sólida, tipografia, estados, copy em pt-BR e acessibilidade. Use ao criar ou ajustar qualquer tela ou componente visual do app.
+description: Aplicar o design visual do FilaFácil (neo-brutalismo acessível para serviços) em telas e componentes React Native, tokens, cards com sombra sólida, tipografia, estados, copy em pt-BR e acessibilidade. Use ao criar ou ajustar qualquer tela ou componente visual do app.
 ---
 
 # Skill: design
