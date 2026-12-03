@@ -7,6 +7,7 @@ import { messageFor, useFocusedData, type LoadStatus } from './useFocusedData';
 export interface OpenQueueView {
   id: string;
   name: string;
+  establishmentName: string;
   serviceType: string;
   /** Preenchida quando o cliente já está nesta fila. */
   ticket: string | null;
@@ -17,6 +18,7 @@ export interface OpenQueueView {
 export interface JoinedQueueView {
   id: string;
   name: string;
+  establishmentName: string;
   ticket: string | null;
 }
 
@@ -38,6 +40,7 @@ function toView(queue: Queue): OpenQueueView {
   return {
     id: queue.id,
     name: queue.name,
+    establishmentName: queue.establishmentName,
     serviceType: queue.serviceType,
     ticket: queue.ticket,
     waitingLabel: `${queue.waitingCount} aguardando`,
@@ -76,7 +79,12 @@ export function useJoinQueue(): JoinQueueState {
     setJoinError(null);
     try {
       const queue = await join(selected.id);
-      setJoined({ id: queue.id, name: queue.name, ticket: queue.ticket });
+      setJoined({
+        id: queue.id,
+        name: queue.name,
+        establishmentName: queue.establishmentName,
+        ticket: queue.ticket,
+      });
     } catch (reason) {
       setJoinError(messageFor(reason, 'Não foi possível entrar na fila. Tente novamente.'));
       // A fila pode ter sido encerrada ou a entrada pode ter sido registrada: busca o estado atual.

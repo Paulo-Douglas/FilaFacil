@@ -15,8 +15,9 @@ interface QueueSummaryCardProps {
   waitingLabel: string;
   averageValue: string;
   averageLabel: string;
-  onManage: () => void;
-  onCreate: () => void;
+  /** Sem ações, o card é apenas informativo. */
+  onManage?: () => void;
+  onCreate?: () => void;
 }
 
 export function QueueSummaryCard({
@@ -56,20 +57,26 @@ export function QueueSummaryCard({
         <StatTile icon={<Timer size={20} color={colors.primary} />} value={averageValue} label={averageLabel} />
       </View>
 
-      <View style={styles.actions}>
-        <Button
-          label="Gerenciar fila"
-          variant="success"
-          icon={<Settings2 size={20} color={colors.white} />}
-          onPress={onManage}
-        />
-        <Button
-          label="Criar nova fila"
-          variant="secondary"
-          icon={<Plus size={20} color={colors.ink} />}
-          onPress={onCreate}
-        />
-      </View>
+      {onManage || onCreate ? (
+        <View style={styles.actions}>
+          {onManage ? (
+            <Button
+              label="Gerenciar fila"
+              variant="success"
+              icon={<Settings2 size={20} color={colors.white} />}
+              onPress={onManage}
+            />
+          ) : null}
+          {onCreate ? (
+            <Button
+              label="Criar nova fila"
+              variant="secondary"
+              icon={<Plus size={20} color={colors.ink} />}
+              onPress={onCreate}
+            />
+          ) : null}
+        </View>
+      ) : null}
     </BubbleCard>
   );
 }

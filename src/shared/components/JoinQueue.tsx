@@ -26,7 +26,7 @@ export function JoinQueue() {
             <Text style={styles.successTitle}>
               {joined.ticket ? `Pronto! Sua senha é ${joined.ticket}` : 'Pronto! Você entrou na fila'}
             </Text>
-            <Text style={styles.successText}>{joined.name}</Text>
+            <Text style={styles.successText}>{`${joined.establishmentName} · ${joined.name}`}</Text>
           </View>
           <View style={styles.actions}>
             <Button
@@ -76,8 +76,8 @@ export function JoinQueue() {
         }
         renderItem={({ item }) => (
           <QueueListItem
-            name={item.name}
-            type={item.serviceType}
+            name={item.establishmentName}
+            type={`${item.name} · ${item.serviceType}`}
             status={item.ticket ? 'ativa' : 'aberta'}
             ticket={item.ticket ?? undefined}
             waitingLabel={item.ticket ? undefined : item.waitingLabel}
@@ -95,7 +95,7 @@ export function JoinQueue() {
         title="Entrar nesta fila?"
         description={
           selected
-            ? `${selected.name} · ${selected.waitingLabel}. Tempo estimado: ${selected.timeLabel}.`
+            ? `${selected.establishmentName} · ${selected.name}. ${selected.waitingLabel}. Tempo estimado: ${selected.timeLabel}.`
             : ''
         }
         confirmLabel="Entrar na fila"

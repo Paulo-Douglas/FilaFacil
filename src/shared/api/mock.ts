@@ -3,9 +3,11 @@ import type {
   ClientQueue,
   ClientQueues,
   CreateEstablishmentInput,
+  CreateQueueInput,
   Establishment,
   LoginInput,
   Queue,
+  QueueTicket,
   RegisterInput,
   Session,
   UpdateEstablishmentInput,
@@ -28,12 +30,52 @@ function normalizeEmail(email: string): string {
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
+/** Fila guardada no mock; contagens e dados do cliente são calculados a partir das senhas. */
+type MockQueue = Pick<
+  Queue,
+  | 'id'
+  | 'establishmentId'
+  | 'name'
+  | 'serviceType'
+  | 'status'
+  | 'averageMinutes'
+  | 'servedCount'
+  | 'closedAt'
+  | 'updatedAt'
+>;
+
+interface MockTicket extends QueueTicket {
+  queueId: string;
+  clientId: string | null;
+}
+
+const SEED_NAMES = [
+  'Carlos Souza', 'Mariana Alves', 'João Pereira', 'Fernanda Costa', 'Lucas Martins', 'Juliana Rocha',
+  'Rafael Nunes', 'Camila Dias', 'Pedro Gomes', 'Larissa Melo', 'Bruno Cardoso', 'Aline Ribeiro',
+];
+
+function seedTickets(queueId: string, firstNumber: number, count: number): MockTicket[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `${queueId}-${firstNumber + index}`,
+    queueId,
+    clientId: null,
+    code: ticketCode(firstNumber + index),
+    clientName: SEED_NAMES[index % SEED_NAMES.length],
+    status: 'aguardando',
+    createdAt: minutesAgo((count - index) * 5),
+  }));
+}
+
+function ticketCode(number: number): string {
+  return `A${String(number).padStart(2, '0')}`;
+}
+
 interface MockState {
   users: User[];
   passwords: Record<string, string>;
   establishments: Establishment[];
-  queues: Queue[];
-  clientQueues: ClientQueue[];
+  queues: MockQueue[];
+  tickets: MockTicket[];
   currentUserId: string | null;
 }
 
@@ -71,13 +113,8 @@ const state: MockState = {
       name: 'Atendimento geral',
       serviceType: 'Clínica médica',
       status: 'aberta',
-      waitingCount: 12,
       averageMinutes: 15,
       servedCount: 8,
-      ticket: null,
-      position: null,
-      estimatedMinutes: null,
-      peopleAhead: null,
       closedAt: null,
       updatedAt: minutesAgo(5),
     },
@@ -87,13 +124,8 @@ const state: MockState = {
       name: 'Consulta médica',
       serviceType: 'Consulta médica',
       status: 'aberta',
-      waitingCount: 4,
       averageMinutes: 18,
       servedCount: 8,
-      ticket: null,
-      position: null,
-      estimatedMinutes: null,
-      peopleAhead: null,
       closedAt: null,
       updatedAt: minutesAgo(2),
     },
@@ -103,13 +135,8 @@ const state: MockState = {
       name: 'Exames',
       serviceType: 'Laboratório',
       status: 'encerrada',
-      waitingCount: 0,
       averageMinutes: 20,
       servedCount: 14,
-      ticket: null,
-      position: null,
-      estimatedMinutes: null,
-      peopleAhead: null,
       closedAt: minutesAgo(1_440),
       updatedAt: minutesAgo(1_440),
     },
@@ -119,13 +146,8 @@ const state: MockState = {
       name: 'Triagem',
       serviceType: 'Clínica médica',
       status: 'aberta',
-      waitingCount: 0,
       averageMinutes: 10,
       servedCount: 2,
-      ticket: null,
-      position: null,
-      estimatedMinutes: null,
-      peopleAhead: null,
       closedAt: null,
       updatedAt: minutesAgo(3),
     },
@@ -135,53 +157,32 @@ const state: MockState = {
       name: 'Retornos',
       serviceType: 'Clínica médica',
       status: 'encerrada',
-      waitingCount: 0,
       averageMinutes: 12,
       servedCount: 5,
-      ticket: null,
-      position: null,
-      estimatedMinutes: null,
-      peopleAhead: null,
       closedAt: minutesAgo(1_440),
       updatedAt: minutesAgo(1_440),
     },
   ],
-  clientQueues: [
+  tickets: [
+    ...seedTickets('q-atendimento-geral', 9, 12),
+    ...seedTickets('q-consulta-medica', 9, 3),
     {
-      id: 'q-consulta-medica',
+      id: 'q-consulta-medica-12',
+      queueId: 'q-consulta-medica',
       clientId: 'usr-paulo',
-      establishmentId: 'est-vida',
-      establishmentName: 'Clínica Vida',
-      name: 'Consulta médica',
-      serviceType: 'Consulta médica',
-      status: 'aberta',
-      waitingCount: 4,
-      averageMinutes: 18,
-      servedCount: 8,
-      ticket: 'A12',
-      position: 4,
-      estimatedMinutes: 54,
-      peopleAhead: 3,
-      closedAt: null,
-      updatedAt: minutesAgo(2),
+      code: 'A12',
+      clientName: 'Paulo Douglas',
+      status: 'aguardando',
+      createdAt: minutesAgo(2),
     },
     {
-      id: 'q-exames',
+      id: 'q-exames-7',
+      queueId: 'q-exames',
       clientId: 'usr-paulo',
-      establishmentId: 'est-vida',
-      establishmentName: 'Clínica Vida',
-      name: 'Exames',
-      serviceType: 'Laboratório',
-      status: 'encerrada',
-      waitingCount: 0,
-      averageMinutes: 20,
-      servedCount: 14,
-      ticket: 'B07',
-      position: null,
-      estimatedMinutes: null,
-      peopleAhead: null,
-      closedAt: minutesAgo(1_440),
-      updatedAt: minutesAgo(1_440),
+      code: 'B07',
+      clientName: 'Paulo Douglas',
+      status: 'atendido',
+      createdAt: minutesAgo(1_500),
     },
   ],
   currentUserId: null,
@@ -310,40 +311,111 @@ export async function mockUpdateEstablishment(
   return copy(establishment);
 }
 
-function ongoingTicket(clientId: string | null, queueId: string): ClientQueue | undefined {
-  return state.clientQueues.find(
-    (item) => item.clientId === clientId && item.id === queueId && item.position !== null,
+function isOngoing(ticket: MockTicket): boolean {
+  return ticket.status === 'aguardando' || ticket.status === 'em_atendimento';
+}
+
+function ongoingTicket(clientId: string | null, queueId: string): MockTicket | undefined {
+  return state.tickets.find(
+    (item) =>
+      clientId !== null && item.clientId === clientId && item.queueId === queueId && isOngoing(item),
   );
 }
 
-function ticketNumber(ticket: string | null): number {
-  return Number(ticket?.replace(/\D/g, '') ?? 0);
+function waitingTickets(queueId: string): MockTicket[] {
+  return state.tickets.filter((item) => item.queueId === queueId && item.status === 'aguardando');
+}
+
+function servingTicket(queueId: string): MockTicket | undefined {
+  return state.tickets.find(
+    (item) => item.queueId === queueId && item.status === 'em_atendimento',
+  );
+}
+
+function ticketNumber(code: string): number {
+  return Number(code.replace(/\D/g, ''));
+}
+
+function toQueue(queue: MockQueue, ticket?: MockTicket): Queue {
+  const waiting = waitingTickets(queue.id);
+  let peopleAhead: number | null = null;
+  let position: number | null = null;
+  let status = queue.status;
+
+  switch (ticket?.status) {
+    case 'aguardando':
+      peopleAhead = waiting.indexOf(ticket);
+      position = peopleAhead + 1;
+      break;
+    case 'em_atendimento':
+      peopleAhead = 0;
+      position = 0;
+      break;
+    case 'atendido':
+      status = 'encerrada';
+      break;
+    case 'cancelado':
+      status = 'cancelada';
+      break;
+  }
+
+  return {
+    ...queue,
+    establishmentName:
+      state.establishments.find((item) => item.id === queue.establishmentId)?.name ?? '',
+    status,
+    waitingCount: waiting.length,
+    ticket: ticket?.code ?? null,
+    position,
+    peopleAhead,
+    estimatedMinutes: peopleAhead === null ? null : peopleAhead * queue.averageMinutes,
+  };
+}
+
+function findQueue(queueId: string): MockQueue {
+  const queue = state.queues.find((item) => item.id === queueId);
+  if (!queue) {
+    throw new ApiError('Não encontramos a fila.', 404);
+  }
+  return queue;
+}
+
+function findOwnedQueue(queueId: string): MockQueue {
+  const user = currentUser();
+  const queue = findQueue(queueId);
+  const establishment = state.establishments.find((item) => item.id === queue.establishmentId);
+  if (establishment?.ownerId !== user.id) {
+    throw new ApiError('Você não tem permissão para realizar esta ação.', 403);
+  }
+  return queue;
+}
+
+function requireOpen(queue: MockQueue): void {
+  if (queue.status !== 'aberta') {
+    throw new ApiError('Esta fila já foi encerrada.', 409);
+  }
+}
+
+function byMostRecent(first: MockQueue, second: MockQueue): number {
+  return second.updatedAt.localeCompare(first.updatedAt);
 }
 
 export async function mockListQueues(): Promise<Queue[]> {
   await delay();
-  const queues = [...state.queues].sort((first, second) =>
-    second.updatedAt.localeCompare(first.updatedAt),
-  );
-  return copy(
-    queues.map((queue) => {
-      const mine = ongoingTicket(state.currentUserId, queue.id);
-      return mine
-        ? {
-            ...queue,
-            ticket: mine.ticket,
-            position: mine.position,
-            estimatedMinutes: mine.estimatedMinutes,
-            peopleAhead: mine.peopleAhead,
-          }
-        : queue;
-    }),
-  );
+  return [...state.queues]
+    .sort(byMostRecent)
+    .map((queue) => toQueue(queue, ongoingTicket(state.currentUserId, queue.id)));
 }
 
 export async function mockListClientQueues(userId: string): Promise<ClientQueues> {
   await delay();
-  const queues = copy(state.clientQueues.filter((item) => item.clientId === userId));
+  const queues: ClientQueue[] = [...state.queues].sort(byMostRecent).flatMap((queue) => {
+    // Como na API, o cliente vê apenas a senha mais recente de cada fila.
+    const ticket = state.tickets
+      .filter((item) => item.queueId === queue.id && item.clientId === userId)
+      .pop();
+    return ticket ? [{ ...toQueue(queue, ticket), clientId: userId }] : [];
+  });
   const active =
     queues
       .filter((item) => item.position !== null)
@@ -354,64 +426,42 @@ export async function mockListClientQueues(userId: string): Promise<ClientQueues
 export async function mockJoinQueue(queueId: string): Promise<Queue> {
   await delay();
   const user = currentUser();
-  const queue = state.queues.find((item) => item.id === queueId);
-  if (!queue) {
-    throw new ApiError('Não encontramos a fila.', 404);
-  }
-  if (queue.status !== 'aberta') {
-    throw new ApiError('Esta fila já foi encerrada.', 409);
-  }
+  const queue = findQueue(queueId);
+  requireOpen(queue);
   if (ongoingTicket(user.id, queueId)) {
     throw new ApiError('Você já está nesta fila.', 409);
   }
 
-  const lastNumber = Math.max(
-    queue.servedCount + queue.waitingCount,
-    ...state.clientQueues
-      .filter((item) => item.id === queueId)
-      .map((item) => ticketNumber(item.ticket)),
-  );
-  const peopleAhead = queue.waitingCount;
-  queue.waitingCount += 1;
-  queue.updatedAt = minutesAgo(0);
-  const entry: ClientQueue = {
-    ...queue,
+  const number =
+    Math.max(
+      queue.servedCount,
+      ...state.tickets
+        .filter((item) => item.queueId === queueId)
+        .map((item) => ticketNumber(item.code)),
+    ) + 1;
+  const now = minutesAgo(0);
+  const ticket: MockTicket = {
+    id: `${queueId}-${number}`,
+    queueId,
     clientId: user.id,
-    establishmentName:
-      state.establishments.find((item) => item.id === queue.establishmentId)?.name ?? '',
-    ticket: `A${String(lastNumber + 1).padStart(2, '0')}`,
-    position: peopleAhead + 1,
-    peopleAhead,
-    estimatedMinutes: peopleAhead * queue.averageMinutes,
+    code: ticketCode(number),
+    clientName: user.name,
+    status: 'aguardando',
+    createdAt: now,
   };
-  // Como na API, o cliente vê apenas a senha mais recente de cada fila.
-  state.clientQueues = [
-    entry,
-    ...state.clientQueues.filter((item) => item.clientId !== user.id || item.id !== queueId),
-  ];
-  return copy(entry);
+  state.tickets.push(ticket);
+  queue.updatedAt = now;
+  return toQueue(queue, ticket);
 }
 
 export async function mockLeaveQueue(queueId: string): Promise<void> {
   await delay();
-  const entry = ongoingTicket(currentUser().id, queueId);
-  if (!entry) {
+  const ticket = ongoingTicket(currentUser().id, queueId);
+  if (!ticket) {
     throw new ApiError('Você não está nesta fila.', 404);
   }
-
-  const now = minutesAgo(0);
-  const queue = state.queues.find((item) => item.id === queueId);
-  if (queue) {
-    queue.updatedAt = now;
-    if (entry.position !== 0) {
-      queue.waitingCount = Math.max(0, queue.waitingCount - 1);
-    }
-  }
-  entry.status = 'cancelada';
-  entry.position = null;
-  entry.peopleAhead = null;
-  entry.estimatedMinutes = null;
-  entry.updatedAt = now;
+  ticket.status = 'cancelado';
+  findQueue(queueId).updatedAt = minutesAgo(0);
 }
 
 export async function mockListQueuesForOwner(ownerId: string): Promise<Queue[]> {
@@ -419,5 +469,81 @@ export async function mockListQueuesForOwner(ownerId: string): Promise<Queue[]> 
   const establishmentIds = state.establishments
     .filter((item) => item.ownerId === ownerId)
     .map((item) => item.id);
-  return copy(state.queues.filter((item) => establishmentIds.includes(item.establishmentId)));
+  return state.queues
+    .filter((item) => establishmentIds.includes(item.establishmentId))
+    .sort(byMostRecent)
+    .map((queue) => toQueue(queue));
+}
+
+export async function mockGetQueue(queueId: string): Promise<Queue> {
+  await delay();
+  return toQueue(findQueue(queueId), ongoingTicket(state.currentUserId, queueId));
+}
+
+export async function mockCreateQueue(input: CreateQueueInput): Promise<Queue> {
+  await delay();
+  const user = currentUser();
+  const establishment = state.establishments.find((item) => item.ownerId === user.id);
+  if (!establishment) {
+    throw new ApiError('Cadastre seu estabelecimento antes de criar uma fila.', 409);
+  }
+  const queue: MockQueue = {
+    id: `q-${Date.now().toString(36)}`,
+    establishmentId: establishment.id,
+    name: input.name.trim(),
+    serviceType: input.serviceType.trim(),
+    status: 'aberta',
+    averageMinutes: input.averageMinutes,
+    servedCount: 0,
+    closedAt: null,
+    updatedAt: minutesAgo(0),
+  };
+  state.queues.push(queue);
+  return toQueue(queue);
+}
+
+export async function mockListTickets(queueId: string): Promise<QueueTicket[]> {
+  await delay();
+  findOwnedQueue(queueId);
+  return state.tickets
+    .filter((item) => item.queueId === queueId && isOngoing(item))
+    .map(({ id, code, clientName, status, createdAt }) => ({
+      id,
+      code,
+      clientName,
+      status,
+      createdAt,
+    }));
+}
+
+export async function mockCallNext(queueId: string): Promise<Queue> {
+  await delay();
+  const queue = findOwnedQueue(queueId);
+  const current = servingTicket(queueId);
+  const next = waitingTickets(queueId)[0];
+  if (!current && !next) {
+    throw new ApiError('Não há ninguém aguardando nesta fila.', 409);
+  }
+  if (current) {
+    current.status = 'atendido';
+    queue.servedCount += 1;
+  }
+  if (next) {
+    next.status = 'em_atendimento';
+  }
+  queue.updatedAt = minutesAgo(0);
+  return toQueue(queue);
+}
+
+export async function mockCloseQueue(queueId: string): Promise<Queue> {
+  await delay();
+  const queue = findOwnedQueue(queueId);
+  requireOpen(queue);
+  waitingTickets(queueId).forEach((ticket) => {
+    ticket.status = 'cancelado';
+  });
+  queue.status = 'encerrada';
+  queue.closedAt = minutesAgo(0);
+  queue.updatedAt = queue.closedAt;
+  return toQueue(queue);
 }
