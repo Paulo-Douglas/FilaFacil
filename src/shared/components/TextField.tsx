@@ -23,6 +23,7 @@ interface TextFieldProps {
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   autoComplete?: 'email' | 'name' | 'password' | 'off';
+  autoCorrect?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -37,6 +38,7 @@ export function TextField({
   keyboardType,
   autoCapitalize = 'sentences',
   autoComplete = 'off',
+  autoCorrect,
   style,
 }: TextFieldProps) {
   const [hidden, setHidden] = useState(secureTextEntry);
@@ -57,6 +59,7 @@ export function TextField({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
+          autoCorrect={autoCorrect}
           style={styles.input}
         />
         {secureTextEntry ? (

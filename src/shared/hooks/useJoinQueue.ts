@@ -1,19 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
-import { join, list } from '@shared/api/queue.service';
-import type { Queue } from '@shared/api/types';
-import { formatMinutes } from './clientQueueView';
-import { messageFor, useFocusedData, type LoadStatus } from './useFocusedData';
-
-export interface OpenQueueView {
-  id: string;
-  name: string;
-  establishmentName: string;
-  serviceType: string;
-  /** Preenchida quando o cliente já está nesta fila. */
-  ticket: string | null;
-  waitingLabel: string;
-  timeLabel: string;
-}
+import { useState } from 'react';
+import { join } from '@shared/api/queue.service';
+import {
+  isValidQueueCode,
+  normalizeQueueCode,
+  QUEUE_CODE_ALPHABET,
+  QUEUE_CODE_LENGTH,
+} from '@shared/validation';
+import { messageFor } from './useFocusedData';
 
 export interface JoinedQueueView {
   id: string;
@@ -23,62 +16,47 @@ export interface JoinedQueueView {
 }
 
 export interface JoinQueueState {
-  status: LoadStatus;
-  queues: OpenQueueView[];
-  error: string | null;
-  reload: () => void;
-  selected: OpenQueueView | null;
-  select: (queue: OpenQueueView) => void;
-  cancel: () => void;
-  confirm: () => Promise<void>;
+  code: string;
+  setCode: (value: string) => void;
+  /** Problema no que foi digitado; vazio enquanto o código está incompleto. */
+  codeError: string | undefined;
+  canSubmit: boolean;
+  submit: () => Promise<void>;
   isJoining: boolean;
   joinError: string | null;
   joined: JoinedQueueView | null;
 }
 
-function toView(queue: Queue): OpenQueueView {
-  return {
-    id: queue.id,
-    name: queue.name,
-    establishmentName: queue.establishmentName,
-    serviceType: queue.serviceType,
-    ticket: queue.ticket,
-    waitingLabel: `${queue.waitingCount} aguardando`,
-    timeLabel: formatMinutes(queue.estimatedMinutes ?? queue.waitingCount * queue.averageMinutes),
-  };
+function validateCode(code: string): string | undefined {
+  if ([...code].some((character) => !QUEUE_CODE_ALPHABET.includes(character))) {
+    return 'O código usa só letras e números, sem 0, O, 1 e I. Confira o que foi informado.';
+  }
+  return undefined;
 }
 
-/** Lista as filas abertas e conduz a entrada em uma delas. */
+/** Conduz a entrada em uma fila pelo código informado pelo estabelecimento. */
 export function useJoinQueue(): JoinQueueState {
-  const { status, data, error, reload } = useFocusedData(
-    list,
-    'Não foi possível carregar as filas. Verifique sua conexão e tente de novo.',
-  );
-  const [selected, setSelected] = useState<OpenQueueView | null>(null);
+  const [code, setRawCode] = useState('');
   const [isJoining, setIsJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joined, setJoined] = useState<JoinedQueueView | null>(null);
 
-  const queues = useMemo(
-    () => (data ?? []).filter((queue) => queue.status === 'aberta').map(toView),
-    [data],
-  );
-
-  const select = useCallback((queue: OpenQueueView) => {
+  const setCode = (value: string) => {
+    // Ignora espaços e maiúsculas, como a API, e não deixa passar do tamanho do código.
+    setRawCode(normalizeQueueCode(value).slice(0, QUEUE_CODE_LENGTH));
     setJoinError(null);
-    setSelected(queue);
-  }, []);
+  };
 
-  const cancel = useCallback(() => setSelected(null), []);
+  const canSubmit = isValidQueueCode(code) && !isJoining;
 
-  const confirm = async () => {
-    if (!selected || isJoining) {
+  const submit = async () => {
+    if (!canSubmit) {
       return;
     }
     setIsJoining(true);
     setJoinError(null);
     try {
-      const queue = await join(selected.id);
+      const queue = await join(code);
       setJoined({
         id: queue.id,
         name: queue.name,
@@ -87,23 +65,17 @@ export function useJoinQueue(): JoinQueueState {
       });
     } catch (reason) {
       setJoinError(messageFor(reason, 'Não foi possível entrar na fila. Tente novamente.'));
-      // A fila pode ter sido encerrada ou a entrada pode ter sido registrada: busca o estado atual.
-      reload();
     } finally {
-      setSelected(null);
       setIsJoining(false);
     }
   };
 
   return {
-    status,
-    queues,
-    error,
-    reload,
-    selected,
-    select,
-    cancel,
-    confirm,
+    code,
+    setCode,
+    codeError: validateCode(code),
+    canSubmit,
+    submit,
     isJoining,
     joinError,
     joined,

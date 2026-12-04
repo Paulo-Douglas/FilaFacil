@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { callNext, close, getById, listTickets } from '@shared/api/queue.service';
+import {
+  callNext,
+  close,
+  getById,
+  listTickets,
+  regenerateCode,
+} from '@shared/api/queue.service';
 import type { QueueTicket } from '@shared/api/types';
 import { toSummary, type QueueSummaryView } from './responsibleQueueView';
 import { messageFor, useFocusedData, type LoadStatus } from './useFocusedData';
 
 const POLL_INTERVAL_MS = 10_000;
 
-type ManageAction = 'next' | 'close';
+type ManageAction = 'next' | 'close' | 'code';
 
 export interface TicketView {
   id: string;
@@ -19,6 +25,8 @@ export interface TicketView {
 export interface ManageQueueState {
   status: LoadStatus;
   summary: QueueSummaryView | null;
+  /** Código que os clientes digitam para entrar. */
+  code: string | null;
   tickets: TicketView[];
   isOpen: boolean;
   canCallNext: boolean;
@@ -30,6 +38,7 @@ export interface ManageQueueState {
   reload: () => void;
   callNext: () => Promise<void>;
   close: () => Promise<void>;
+  regenerateCode: () => Promise<void>;
 }
 
 function formatWaiting(createdAt: string): string {
@@ -53,7 +62,7 @@ function toTicketView(ticket: QueueTicket): TicketView {
   };
 }
 
-/** Senhas de uma fila do responsável, com as ações de chamar e encerrar. */
+/** Senhas e código de uma fila do responsável, com as ações de chamar, trocar o código e encerrar. */
 export function useManageQueue(queueId: string): ManageQueueState {
   const load = useCallback(async () => {
     const [queue, tickets] = await Promise.all([getById(queueId), listTickets(queueId)]);
@@ -110,6 +119,7 @@ export function useManageQueue(queueId: string): ManageQueueState {
   return {
     status,
     summary,
+    code: data?.queue.code ?? null,
     tickets,
     isOpen: data?.queue.status === 'aberta',
     canCallNext: tickets.length > 0 && !isBusy,
@@ -121,5 +131,7 @@ export function useManageQueue(queueId: string): ManageQueueState {
     callNext: () =>
       run('next', callNext, 'Não foi possível chamar o próximo. Tente novamente.'),
     close: () => run('close', close, 'Não foi possível encerrar a fila. Tente novamente.'),
+    regenerateCode: () =>
+      run('code', regenerateCode, 'Não foi possível gerar um novo código. Tente novamente.'),
   };
 }
