@@ -1,5 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
-import { requestNotificationPermission } from '@shared/notifications/localNotifications';
+import {
+  logNotificationError,
+  requestNotificationPermission,
+} from '@shared/notifications/localNotifications';
 import { notify } from '@shared/notifications/notify';
 import { listNotifications, markNotificationsAsRead } from '@shared/storage/notifications';
 import { formatDateLabel } from './clientQueueView';
@@ -70,7 +73,8 @@ export function useNotificationHistory(): NotificationHistoryState {
       } else {
         setTestError('As notificações estão desativadas. Ative nas configurações do aparelho.');
       }
-    } catch {
+    } catch (reason) {
+      await logNotificationError(reason);
       setTestError('Não foi possível enviar a notificação de teste. Tente novamente.');
     } finally {
       setIsTesting(false);
