@@ -8,19 +8,11 @@ import {
   mockJoinQueue,
   mockLeaveQueue,
   mockListClientQueues,
-  mockListQueues,
   mockListQueuesForOwner,
   mockListTickets,
+  mockRegenerateCode,
 } from './mock';
 import type { ClientQueues, CreateQueueInput, Queue, QueueTicket } from './types';
-
-export async function list(): Promise<Queue[]> {
-  // TODO(iter-3): trocar o mock pelo contrato real de filas quando o backend estiver definido.
-  if (USE_MOCK) {
-    return mockListQueues();
-  }
-  return apiClient.get<Queue[]>('/queues');
-}
 
 export async function listForClient(userId: string): Promise<ClientQueues> {
   // TODO(iter-3): trocar o mock pelo contrato real de filas quando o backend estiver definido.
@@ -38,12 +30,12 @@ export async function listForOwner(ownerId: string): Promise<Queue[]> {
   return apiClient.get<Queue[]>(`/queues?ownerId=${encodeURIComponent(ownerId)}`);
 }
 
-/** Entra na fila e devolve a fila já com a senha do cliente. */
-export async function join(queueId: string): Promise<Queue> {
+/** Entra na fila pelo código e devolve a fila já com a senha do cliente. */
+export async function join(code: string): Promise<Queue> {
   if (USE_MOCK) {
-    return mockJoinQueue(queueId);
+    return mockJoinQueue(code);
   }
-  return apiClient.post<Queue>(`/queues/${encodeURIComponent(queueId)}/tickets`);
+  return apiClient.post<Queue>('/queues/join', { code });
 }
 
 export async function leave(queueId: string): Promise<void> {
@@ -82,6 +74,14 @@ export async function callNext(queueId: string): Promise<Queue> {
     return mockCallNext(queueId);
   }
   return apiClient.post<Queue>(`/queues/${encodeURIComponent(queueId)}/next`);
+}
+
+/** Gera um novo código de entrada; o anterior deixa de valer. Só o dono da fila. */
+export async function regenerateCode(queueId: string): Promise<Queue> {
+  if (USE_MOCK) {
+    return mockRegenerateCode(queueId);
+  }
+  return apiClient.post<Queue>(`/queues/${encodeURIComponent(queueId)}/code`);
 }
 
 export async function close(queueId: string): Promise<Queue> {

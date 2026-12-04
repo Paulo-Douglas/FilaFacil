@@ -10,6 +10,7 @@ import { DashboardLoading } from './DashboardLoading';
 import { EmptyState } from './EmptyState';
 import { FormError } from './FormError';
 import { InfoRow } from './InfoRow';
+import { QueueCodeCard } from './QueueCodeCard';
 import { QueueSummaryCard } from './QueueSummaryCard';
 import { SectionLabel } from './SectionLabel';
 import { TicketListItem } from './TicketListItem';
@@ -18,14 +19,19 @@ interface ManageQueueProps {
   queueId: string;
 }
 
-/** Senhas da fila, chamada do próximo e encerramento. */
+/** Código de entrada, senhas da fila, chamada do próximo e encerramento. */
 export function ManageQueue({ queueId }: ManageQueueProps) {
   const queue = useManageQueue(queueId);
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<'close' | 'code' | null>(null);
 
   const handleClose = async () => {
     await queue.close();
-    setIsConfirming(false);
+    setConfirming(null);
+  };
+
+  const handleRegenerate = async () => {
+    await queue.regenerateCode();
+    setConfirming(null);
   };
 
   if (queue.status === 'loading') {
@@ -63,6 +69,14 @@ export function ManageQueue({ queueId }: ManageQueueProps) {
               averageValue={summary.averageValue}
               averageLabel={summary.averageLabel}
             />
+            {queue.isOpen && queue.code ? (
+              <QueueCodeCard
+                code={queue.code}
+                isRegenerating={queue.pendingAction === 'code'}
+                disabled={queue.isBusy}
+                onRegenerate={() => setConfirming('code')}
+              />
+            ) : null}
             {!queue.isOpen ? (
               <View style={styles.notice}>
                 <InfoRow
@@ -117,21 +131,30 @@ export function ManageQueue({ queueId }: ManageQueueProps) {
                 variant="danger"
                 icon={<XCircle size={20} color={colors.white} />}
                 disabled={queue.isBusy}
-                onPress={() => setIsConfirming(true)}
+                onPress={() => setConfirming('close')}
               />
             </View>
           ) : undefined
         }
       />
       <ConfirmModal
-        visible={isConfirming}
+        visible={confirming === 'close'}
         title="Encerrar fila?"
         description="Quem está aguardando terá a senha cancelada e ninguém mais poderá entrar."
         confirmLabel="Encerrar fila"
         dangerous
         loading={queue.pendingAction === 'close'}
         onConfirm={() => void handleClose()}
-        onCancel={() => setIsConfirming(false)}
+        onCancel={() => setConfirming(null)}
+      />
+      <ConfirmModal
+        visible={confirming === 'code'}
+        title="Gerar novo código?"
+        description="O código atual deixará de funcionar. Quem já está na fila continua nela."
+        confirmLabel="Gerar novo código"
+        loading={queue.pendingAction === 'code'}
+        onConfirm={() => void handleRegenerate()}
+        onCancel={() => setConfirming(null)}
       />
     </>
   );
