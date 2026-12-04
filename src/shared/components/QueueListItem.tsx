@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { CheckCircle, Clock } from 'lucide-react-native';
+import { CheckCircle, Clock, Users } from 'lucide-react-native';
 import { border, colors, radius, spacing, typography } from '@shared/design-system/tokens';
 import { Badge, type BadgeVariant } from './Badge';
 
@@ -13,6 +13,8 @@ interface QueueListItemProps {
   ticket?: string;
   timeLabel?: string;
   servedLabel?: string;
+  /** Fila disponível para entrada: quantidade de pessoas aguardando. */
+  waitingLabel?: string;
   onPress?: () => void;
 }
 
@@ -31,6 +33,7 @@ export function QueueListItem({
   status,
   timeLabel,
   servedLabel,
+  waitingLabel,
   onPress,
 }: QueueListItemProps) {
   const config = statusConfig[status];
@@ -48,6 +51,11 @@ export function QueueListItem({
           <View style={styles.timeRow}>
             <CheckCircle size={14} color={colors.muted} />
             <Text style={styles.time}>{servedLabel}</Text>
+          </View>
+        ) : waitingLabel ? (
+          <View style={styles.timeRow}>
+            <Users size={14} color={colors.muted} />
+            <Text style={styles.time}>{waitingLabel}</Text>
           </View>
         ) : (
           <Text style={styles.ticket}>Senha {ticket ?? '—'}</Text>

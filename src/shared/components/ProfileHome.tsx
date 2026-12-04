@@ -83,7 +83,7 @@ export function ProfileHome() {
             <ProfileRow
               icon={<Bell size={20} color={colors.primary} />}
               label="Notificações"
-              onPress={() => openPlaceholder('Notificações')}
+              onPress={() => router.push('/perfil/notificacoes')}
               showDivider
             />
             <ProfileRow

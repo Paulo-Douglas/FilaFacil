@@ -4,8 +4,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { DashboardError } from '@shared/components/DashboardError';
 import { DashboardLoading } from '@shared/components/DashboardLoading';
 import { EmptyState } from '@shared/components/EmptyState';
+import { FormError } from '@shared/components/FormError';
 import { QueueListItem } from '@shared/components/QueueListItem';
 import { QueueSummaryCard } from '@shared/components/QueueSummaryCard';
+import { SavedDataNotice } from '@shared/components/SavedDataNotice';
 import { ScreenHeader } from '@shared/components/ScreenHeader';
 import { SectionLabel } from '@shared/components/SectionLabel';
 import { colors, spacing } from '@shared/design-system/tokens';
@@ -16,8 +18,10 @@ export function ResponsibleHome() {
   const router = useRouter();
   const dashboard = useResponsibleDashboard();
 
-  const openPlaceholder = (title: string) => {
-    router.push({ pathname: '/placeholders/em-breve', params: { title } });
+  const { summary } = dashboard;
+  const openCreate = () => router.push('/fila/criar');
+  const openManage = (id: string) => {
+    router.push({ pathname: '/fila/gerenciar/[id]', params: { id } });
   };
 
   return (
@@ -39,22 +43,33 @@ export function ResponsibleHome() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {dashboard.summary ? (
+          {dashboard.savedAtLabel ? (
+            <View style={styles.notice}>
+              <SavedDataNotice savedAtLabel={dashboard.savedAtLabel} />
+            </View>
+          ) : null}
+          {dashboard.error ? (
+            <View style={styles.refreshError}>
+              <FormError message={dashboard.error} />
+            </View>
+          ) : null}
+
+          {summary ? (
             <>
               <QueueSummaryCard
-                name={dashboard.summary.name}
-                location={dashboard.summary.location}
-                badgeLabel={dashboard.summary.badgeLabel}
-                badgeVariant={dashboard.summary.badgeVariant}
-                waitingValue={dashboard.summary.waitingValue}
-                waitingLabel={dashboard.summary.waitingLabel}
-                averageValue={dashboard.summary.averageValue}
-                averageLabel={dashboard.summary.averageLabel}
-                onManage={() => openPlaceholder('Gerenciar fila')}
-                onCreate={() => openPlaceholder('Criar nova fila')}
+                name={summary.name}
+                location={summary.location}
+                badgeLabel={summary.badgeLabel}
+                badgeVariant={summary.badgeVariant}
+                waitingValue={summary.waitingValue}
+                waitingLabel={summary.waitingLabel}
+                averageValue={summary.averageValue}
+                averageLabel={summary.averageLabel}
+                onManage={() => openManage(summary.id)}
+                onCreate={openCreate}
               />
 
-              {!dashboard.summary.hasWaiting ? (
+              {!summary.hasWaiting ? (
                 <View style={styles.noWaiting}>
                   <EmptyState
                     icon={<Users size={32} color={colors.muted} />}
@@ -75,6 +90,7 @@ export function ResponsibleHome() {
                         type={queue.type}
                         status={queue.status}
                         servedLabel={queue.servedLabel}
+                        onPress={() => openManage(queue.id)}
                       />
                     ))}
                   </View>
@@ -93,7 +109,7 @@ export function ResponsibleHome() {
               title="Você ainda não tem filas"
               subtitle="Crie sua primeira fila para começar a atender."
               actionLabel="Criar nova fila"
-              onAction={() => openPlaceholder('Criar nova fila')}
+              onAction={openCreate}
             />
           )}
         </ScrollView>
@@ -112,6 +128,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl,
     paddingBottom: spacing.xxxl,
+  },
+  notice: {
+    marginBottom: spacing.md,
+  },
+  refreshError: {
+    marginBottom: spacing.md,
   },
   noWaiting: {
     marginTop: spacing.md,

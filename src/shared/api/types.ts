@@ -27,6 +27,7 @@ export interface Establishment {
 export interface Queue {
   id: string;
   establishmentId: string;
+  establishmentName: string;
   name: string;
   serviceType: string;
   status: QueueStatus;
@@ -41,10 +42,20 @@ export interface Queue {
   updatedAt: string;
 }
 
-/** Fila do cliente já com o nome do estabelecimento para exibição. */
+/** Fila vista pelo cliente dono da senha. */
 export interface ClientQueue extends Queue {
   clientId: string;
-  establishmentName: string;
+}
+
+export type TicketStatus = 'aguardando' | 'em_atendimento' | 'atendido' | 'cancelado';
+
+/** Senha vista pelo responsável da fila. */
+export interface QueueTicket {
+  id: string;
+  code: string;
+  clientName: string;
+  status: TicketStatus;
+  createdAt: string;
 }
 
 /** Fila em destaque e demais filas do cliente, prontas para o dashboard. */
@@ -84,3 +95,5 @@ export interface UpdateProfileInput {
 
 /** Dados editáveis do estabelecimento; o dono não muda. */
 export type UpdateEstablishmentInput = Pick<Establishment, 'name' | 'serviceType' | 'address'>;
+
+export type CreateQueueInput = Pick<Queue, 'name' | 'serviceType' | 'averageMinutes'>;

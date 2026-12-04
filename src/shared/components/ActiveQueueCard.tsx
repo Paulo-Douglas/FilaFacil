@@ -1,4 +1,4 @@
-import { Clock, Users } from 'lucide-react-native';
+import { Bell, Clock, Users } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { border, colors, radius, spacing, typography } from '@shared/design-system/tokens';
 import { Badge } from './Badge';
@@ -8,16 +8,20 @@ import { Button } from './Button';
 interface ActiveQueueCardProps {
   establishmentName: string;
   serviceType: string;
+  /** Senha chamada: mostra "Sua vez!" no lugar da posição e do tempo. */
+  isMyTurn: boolean;
   ticket: string;
   positionLabel: string;
   minutesLabel: string;
   peopleAheadLabel: string;
-  onTrack: () => void;
+  /** Ausente na própria tela de acompanhamento. */
+  onTrack?: () => void;
 }
 
 export function ActiveQueueCard({
   establishmentName,
   serviceType,
+  isMyTurn,
   ticket,
   positionLabel,
   minutesLabel,
@@ -31,7 +35,11 @@ export function ActiveQueueCard({
           <Text style={styles.establishment}>{establishmentName}</Text>
           <Text style={styles.serviceType}>{serviceType}</Text>
         </View>
-        <Badge label="EM ANDAMENTO" variant="success" icon={<Clock size={14} color={colors.success} />} />
+        {isMyTurn ? (
+          <Badge label="CHAMADO" variant="warning" icon={<Bell size={14} color={colors.warningText} />} />
+        ) : (
+          <Badge label="EM ANDAMENTO" variant="success" icon={<Clock size={14} color={colors.success} />} />
+        )}
       </View>
 
       <View style={styles.ticketBlock}>
@@ -41,26 +49,40 @@ export function ActiveQueueCard({
         </Text>
       </View>
 
-      <View style={styles.statsRow}>
-        <View style={styles.statBlock}>
-          <Text style={styles.statValue}>{positionLabel}</Text>
-          <Text style={styles.statCaption}>na fila</Text>
+      {isMyTurn ? (
+        <View accessibilityLiveRegion="polite" style={styles.turnBlock}>
+          <Bell size={24} color={colors.success} />
+          <View style={styles.titleBlock}>
+            <Text style={styles.turnTitle}>Sua vez!</Text>
+            <Text style={styles.turnText}>Dirija-se ao atendimento.</Text>
+          </View>
         </View>
-        <View style={styles.divider} />
-        <View style={styles.statBlock}>
-          <Text style={styles.statValue}>{minutesLabel}</Text>
-          <Text style={styles.statCaption}>tempo estimado</Text>
+      ) : (
+        <>
+          <View style={styles.statsRow}>
+            <View style={styles.statBlock}>
+              <Text style={styles.statValue}>{positionLabel}</Text>
+              <Text style={styles.statCaption}>na fila</Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.statBlock}>
+              <Text style={styles.statValue}>{minutesLabel}</Text>
+              <Text style={styles.statCaption}>tempo estimado</Text>
+            </View>
+          </View>
+
+          <View style={styles.peopleRow}>
+            <Users size={18} color={colors.muted} />
+            <Text style={styles.peopleText}>{peopleAheadLabel}</Text>
+          </View>
+        </>
+      )}
+
+      {onTrack ? (
+        <View style={styles.action}>
+          <Button label="Ver acompanhamento" onPress={onTrack} />
         </View>
-      </View>
-
-      <View style={styles.peopleRow}>
-        <Users size={18} color={colors.muted} />
-        <Text style={styles.peopleText}>{peopleAheadLabel}</Text>
-      </View>
-
-      <View style={styles.action}>
-        <Button label="Ver acompanhamento" onPress={onTrack} />
-      </View>
+      ) : null}
     </BubbleCard>
   );
 }
@@ -148,6 +170,29 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamily.medium,
     fontSize: typography.size.label,
     lineHeight: typography.lineHeight.label,
+    color: colors.ink,
+  },
+  turnBlock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    padding: spacing.md,
+    borderRadius: radius.cardSm,
+    borderWidth: border.thin,
+    borderColor: colors.success,
+    backgroundColor: colors.successSoft,
+  },
+  turnTitle: {
+    fontFamily: typography.fontFamily.extrabold,
+    fontSize: typography.size.h2,
+    lineHeight: typography.lineHeight.h2,
+    color: colors.ink,
+  },
+  turnText: {
+    fontFamily: typography.fontFamily.medium,
+    fontSize: typography.size.body,
+    lineHeight: typography.lineHeight.body,
     color: colors.ink,
   },
   action: {
