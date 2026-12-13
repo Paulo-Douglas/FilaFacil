@@ -1,21 +1,18 @@
 import { useRouter } from 'expo-router';
-import { CheckCircle, List } from 'lucide-react-native';
-import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CheckCircle, Hash } from 'lucide-react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing, typography } from '@shared/design-system/tokens';
 import { useJoinQueue } from '@shared/hooks/useJoinQueue';
 import { BubbleCard } from './BubbleCard';
 import { Button } from './Button';
-import { ConfirmModal } from './ConfirmModal';
-import { DashboardError } from './DashboardError';
-import { DashboardLoading } from './DashboardLoading';
-import { EmptyState } from './EmptyState';
 import { FormError } from './FormError';
-import { QueueListItem } from './QueueListItem';
+import { TextField } from './TextField';
 
-/** Lista as filas abertas, confirma a entrada e mostra a senha recebida. */
+/** Campo do código da fila, entrada e senha recebida. */
 export function JoinQueue() {
   const router = useRouter();
-  const { joined, selected, ...state } = useJoinQueue();
+  const form = useJoinQueue();
+  const { joined } = form;
 
   if (joined) {
     return (
@@ -42,78 +39,65 @@ export function JoinQueue() {
     );
   }
 
-  if (state.status === 'loading') {
-    return <DashboardLoading />;
-  }
-
-  if (state.status === 'error') {
-    return (
-      <DashboardError
-        message={state.error ?? 'Não foi possível carregar as filas. Tente novamente.'}
-        onRetry={state.reload}
-      />
-    );
-  }
-
-  const message = state.joinError ?? state.error;
-
   return (
-    <>
-      <FlatList
-        data={state.queues}
-        keyExtractor={(queue) => queue.id}
-        contentContainerStyle={styles.list}
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={message ? <FormError message={message} /> : undefined}
-        ListEmptyComponent={
-          <EmptyState
-            icon={<List size={32} color={colors.muted} />}
-            title="Nenhuma fila aberta"
-            subtitle="Não há filas abertas no momento. Tente novamente mais tarde."
-            actionLabel="Atualizar"
-            onAction={state.reload}
-          />
-        }
-        renderItem={({ item }) => (
-          <QueueListItem
-            name={item.establishmentName}
-            type={`${item.name} · ${item.serviceType}`}
-            status={item.ticket ? 'ativa' : 'aberta'}
-            ticket={item.ticket ?? undefined}
-            waitingLabel={item.ticket ? undefined : item.waitingLabel}
-            timeLabel={item.timeLabel}
-            onPress={() =>
-              item.ticket
-                ? router.push({ pathname: '/fila/[id]', params: { id: item.id } })
-                : state.select(item)
-            }
-          />
-        )}
-      />
-      <ConfirmModal
-        visible={selected !== null}
-        title="Entrar nesta fila?"
-        description={
-          selected
-            ? `${selected.establishmentName} · ${selected.name}. ${selected.waitingLabel}. Tempo estimado: ${selected.timeLabel}.`
-            : ''
-        }
-        confirmLabel="Entrar na fila"
-        loading={state.isJoining}
-        onConfirm={() => void state.confirm()}
-        onCancel={state.cancel}
-      />
-    </>
+      >
+        <BubbleCard>
+          <View style={styles.fields}>
+            <Text style={styles.hint}>
+              Peça o código ao estabelecimento. Ele tem 6 letras e números.
+            </Text>
+            <TextField
+              label="Código da fila"
+              value={form.code}
+              onChangeText={form.setCode}
+              placeholder="Ex.: K7M2PQ"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              error={form.codeError}
+              icon={<Hash size={20} color={colors.muted} />}
+            />
+            {form.joinError ? <FormError message={form.joinError} /> : null}
+          </View>
+          <View style={styles.actions}>
+            <Button
+              label="Entrar na fila"
+              onPress={() => void form.submit()}
+              disabled={!form.canSubmit}
+              loading={form.isJoining}
+            />
+          </View>
+        </BubbleCard>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  list: {
+  flex: {
+    flex: 1,
+  },
+  scroll: {
     flexGrow: 1,
-    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl,
     paddingBottom: spacing.xxxl,
+  },
+  fields: {
+    gap: spacing.md,
+  },
+  hint: {
+    fontFamily: typography.fontFamily.regular,
+    fontSize: typography.size.body,
+    lineHeight: typography.lineHeight.body,
+    color: colors.muted,
   },
   success: {
     flexGrow: 1,

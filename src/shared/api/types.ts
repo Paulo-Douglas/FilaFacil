@@ -29,6 +29,8 @@ export interface Queue {
   establishmentId: string;
   establishmentName: string;
   name: string;
+  /** Código de entrada; a API só o envia para o dono da fila. */
+  code?: string;
   serviceType: string;
   status: QueueStatus;
   waitingCount: number;

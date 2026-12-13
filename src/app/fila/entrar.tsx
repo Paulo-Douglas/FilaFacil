@@ -11,7 +11,7 @@ export default function EntrarNaFilaScreen() {
     <View style={styles.flex}>
       <ScreenHeader
         title="Entrar em uma fila"
-        subtitle="Escolha uma fila aberta"
+        subtitle="Digite o código da fila"
         onBack={() => router.back()}
       />
       <JoinQueue />

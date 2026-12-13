@@ -1,3 +1,9 @@
+import {
+  isValidQueueCode,
+  normalizeQueueCode,
+  QUEUE_CODE_ALPHABET,
+  QUEUE_CODE_LENGTH,
+} from '@shared/validation';
 import { ApiError } from './client';
 import type {
   ClientQueue,
@@ -42,7 +48,7 @@ type MockQueue = Pick<
   | 'servedCount'
   | 'closedAt'
   | 'updatedAt'
->;
+> & { code: string };
 
 interface MockTicket extends QueueTicket {
   queueId: string;
@@ -109,6 +115,7 @@ const state: MockState = {
   queues: [
     {
       id: 'q-atendimento-geral',
+      code: 'VDA42K',
       establishmentId: 'est-vida',
       name: 'Atendimento geral',
       serviceType: 'Clínica médica',
@@ -120,6 +127,7 @@ const state: MockState = {
     },
     {
       id: 'q-consulta-medica',
+      code: 'CM7K9P',
       establishmentId: 'est-vida',
       name: 'Consulta médica',
       serviceType: 'Consulta médica',
@@ -131,6 +139,7 @@ const state: MockState = {
     },
     {
       id: 'q-exames',
+      code: 'EXA3MS',
       establishmentId: 'est-vida',
       name: 'Exames',
       serviceType: 'Laboratório',
@@ -142,6 +151,7 @@ const state: MockState = {
     },
     {
       id: 'q-triagem-beatriz',
+      code: 'TRB5XZ',
       establishmentId: 'est-beatriz',
       name: 'Triagem',
       serviceType: 'Clínica médica',
@@ -153,6 +163,7 @@ const state: MockState = {
     },
     {
       id: 'q-retornos-beatriz',
+      code: 'RTN8QW',
       establishmentId: 'est-beatriz',
       name: 'Retornos',
       serviceType: 'Clínica médica',
@@ -336,6 +347,28 @@ function ticketNumber(code: string): number {
   return Number(code.replace(/\D/g, ''));
 }
 
+function isOwner(queue: MockQueue): boolean {
+  const establishment = state.establishments.find((item) => item.id === queue.establishmentId);
+  return state.currentUserId !== null && establishment?.ownerId === state.currentUserId;
+}
+
+function hasEverJoined(queue: MockQueue): boolean {
+  return state.tickets.some(
+    (item) => item.queueId === queue.id && item.clientId === state.currentUserId,
+  );
+}
+
+function newQueueCode(): string {
+  let code: string;
+  do {
+    code = Array.from(
+      { length: QUEUE_CODE_LENGTH },
+      () => QUEUE_CODE_ALPHABET[Math.floor(Math.random() * QUEUE_CODE_ALPHABET.length)],
+    ).join('');
+  } while (state.queues.some((item) => item.code === code));
+  return code;
+}
+
 function toQueue(queue: MockQueue, ticket?: MockTicket): Queue {
   const waiting = waitingTickets(queue.id);
   let peopleAhead: number | null = null;
@@ -359,8 +392,11 @@ function toQueue(queue: MockQueue, ticket?: MockTicket): Queue {
       break;
   }
 
+  const { code, ...rest } = queue;
   return {
-    ...queue,
+    ...rest,
+    // Como na API, o código só vai para o dono da fila.
+    ...(isOwner(queue) ? { code } : {}),
     establishmentName:
       state.establishments.find((item) => item.id === queue.establishmentId)?.name ?? '',
     status,
@@ -400,13 +436,6 @@ function byMostRecent(first: MockQueue, second: MockQueue): number {
   return second.updatedAt.localeCompare(first.updatedAt);
 }
 
-export async function mockListQueues(): Promise<Queue[]> {
-  await delay();
-  return [...state.queues]
-    .sort(byMostRecent)
-    .map((queue) => toQueue(queue, ongoingTicket(state.currentUserId, queue.id)));
-}
-
 export async function mockListClientQueues(userId: string): Promise<ClientQueues> {
   await delay();
   const queues: ClientQueue[] = [...state.queues].sort(byMostRecent).flatMap((queue) => {
@@ -423,10 +452,17 @@ export async function mockListClientQueues(userId: string): Promise<ClientQueues
   return { active, others: queues.filter((item) => item !== active) };
 }
 
-export async function mockJoinQueue(queueId: string): Promise<Queue> {
+export async function mockJoinQueue(typedCode: string): Promise<Queue> {
   await delay();
   const user = currentUser();
-  const queue = findQueue(queueId);
+  const code = normalizeQueueCode(typedCode);
+  const queue = isValidQueueCode(code)
+    ? state.queues.find((item) => item.code === code)
+    : undefined;
+  if (!queue) {
+    throw new ApiError('Não encontramos uma fila com este código. Confira e tente de novo.', 404);
+  }
+  const queueId = queue.id;
   requireOpen(queue);
   if (ongoingTicket(user.id, queueId)) {
     throw new ApiError('Você já está nesta fila.', 409);
@@ -477,7 +513,12 @@ export async function mockListQueuesForOwner(ownerId: string): Promise<Queue[]> 
 
 export async function mockGetQueue(queueId: string): Promise<Queue> {
   await delay();
-  return toQueue(findQueue(queueId), ongoingTicket(state.currentUserId, queueId));
+  const queue = findQueue(queueId);
+  // Como na API, só o dono e quem já entrou na fila a enxergam.
+  if (!isOwner(queue) && !hasEverJoined(queue)) {
+    throw new ApiError('Não encontramos a fila.', 404);
+  }
+  return toQueue(queue, ongoingTicket(state.currentUserId, queueId));
 }
 
 export async function mockCreateQueue(input: CreateQueueInput): Promise<Queue> {
@@ -489,6 +530,7 @@ export async function mockCreateQueue(input: CreateQueueInput): Promise<Queue> {
   }
   const queue: MockQueue = {
     id: `q-${Date.now().toString(36)}`,
+    code: newQueueCode(),
     establishmentId: establishment.id,
     name: input.name.trim(),
     serviceType: input.serviceType.trim(),
@@ -531,6 +573,15 @@ export async function mockCallNext(queueId: string): Promise<Queue> {
   if (next) {
     next.status = 'em_atendimento';
   }
+  queue.updatedAt = minutesAgo(0);
+  return toQueue(queue);
+}
+
+export async function mockRegenerateCode(queueId: string): Promise<Queue> {
+  await delay();
+  const queue = findOwnedQueue(queueId);
+  requireOpen(queue);
+  queue.code = newQueueCode();
   queue.updatedAt = minutesAgo(0);
   return toQueue(queue);
 }
